@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>守护主人 — 游戏设计文档 v1.0</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;background:#fafaf8;color:#1a1a1a;display:flex;min-height:100vh}
+nav{width:220px;background:#fff;border-right:1px solid #eee;padding:24px 0;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100}
+.nav-header{padding:0 20px 20px;border-bottom:1px solid #eee;margin-bottom:12px}
+.nav-header h1{font-size:17px;font-weight:800;color:#1a1a1a}
+.nav-header p{font-size:11px;color:#aaa;margin-top:4px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:2px 8px;padding:9px 14px;border:none;border-radius:8px;background:transparent;color:#888;font-weight:400;font-size:13px;cursor:pointer;text-align:left;transition:all .15s;font-family:inherit}
+.nav-btn:hover{background:#f5f5f3;color:#444}
+.nav-btn.active{background:#f0f0ee;color:#1a1a1a;font-weight:600}
+.nav-footer{padding:16px 20px;margin-top:16px;border-top:1px solid #eee;font-size:11px;color:#bbb;line-height:1.6}
+main{margin-left:220px;flex:1;padding:36px 44px;max-width:860px}
+.page{display:none}.page.active{display:block}
+.sec{font-size:18px;font-weight:700;color:#1a1a1a;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #eee;margin-top:28px}
+.sec:first-child{margin-top:0}
+.card{background:#fff;border:1px solid #eee;border-radius:12px;padding:16px 20px;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:6px;font-weight:600;margin:2px 3px 2px 0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f5f5f5;font-size:13px}
+.row:last-child{border-bottom:none}
+.rk{color:#888}.rv{font-weight:600}
+.dots{display:inline-flex;gap:2px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#ddd}
+.dot.on{background:#D85A30}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:14px}
+.cat-btn{padding:10px 12px;border-radius:10px;border:1px solid #eee;background:#fff;cursor:pointer;text-align:left;font-family:inherit;transition:all .15s}
+.cat-btn:hover{border-color:#ccc}
+.cat-btn.active{border-width:2px}
+.cat-detail{border-radius:12px;border:1px solid #eee;padding:16px 20px;background:#fff}
+.sk{padding:6px 12px;background:#f8f8f6;border-radius:6px;margin-bottom:4px;font-size:13px}
+.subsec{font-size:13px;font-weight:600;color:#555;margin:12px 0 6px}
+.enemy-card{border:1px solid #eee;border-radius:12px;padding:12px 14px;background:#fff}
+.echips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{font-size:11px;padding:2px 8px;border-radius:6px;background:#f5f5f5;color:#888}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;font-size:12px;color:#888;padding:8px 10px;border-bottom:1px solid #eee;background:#f8f8f6}
+.tbl td{padding:8px 10px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+.tbl tr.boss td{background:#fff9f7}
+.tbl tr:hover td{background:#f8f8f6;cursor:pointer}
+.tbl tr.chh td{background:#f3f3f1;font-weight:600;font-size:12px;color:#888;padding:5px 10px}
+.s1{color:#888;font-weight:600}.s2{color:#BA7517;font-weight:600}.s3{color:#D85A30;font-weight:600}
+.ldet{display:none;margin-top:10px;padding:16px 20px;border-radius:12px;border:1px solid #eee;background:#fafaf8}
+.br{display:flex;align-items:center;gap:10px;margin:5px 0}
+.bbg{flex:1;height:5px;background:#eee;border-radius:3px;overflow:hidden}
+.bf{height:100%;border-radius:3px}
+.boss-card{border:1px solid #eee;border-radius:12px;padding:16px 20px;background:#fff;border-top:3px solid #F0997B;margin-bottom:16px}
+.phase{background:#f8f8f6;border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.ucard{border:1px solid #eee;border-radius:12px;padding:16px 20px;background:#fff}
+.tier{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f3f3f3}
+.tier:last-child{border-bottom:none}
+.tnum{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.tinfo{flex:1}.tname{font-weight:600;font-size:13px}.tdesc{font-size:11px;color:#888;margin-top:2px}
+.tcost{font-size:12px;font-weight:600;color:#BA7517;white-space:nowrap}
+.note{background:#f5f5f3;border-radius:8px;padding:10px 14px;font-size:12px;color:#777;line-height:1.7;margin-top:8px}
+.fchips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.fchip{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600}
+.stars-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.star-card{text-align:center;border:1px solid #eee;border-radius:12px;padding:16px;background:#fff}
+@media(max-width:700px){nav{width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid #eee}main{margin-left:0;padding:20px 16px}body{flex-direction:column}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-header"><h1>守护主人</h1><p>Game Design Document v1.0</p></div>
+  <button class="nav-btn active" onclick="sp('overview')"><span>📋</span>项目概览</button>
+  <button class="nav-btn" onclick="sp('cats')"><span>🐱</span>猫咪职业</button>
+  <button class="nav-btn" onclick="sp('enemies')"><span>👻</span>邪灵图鉴</button>
+  <button class="nav-btn" onclick="sp('levels')"><span>🗺️</span>关卡地图</button>
+  <button class="nav-btn" onclick="sp('scores')"><span>⭐</span>积分系统</button>
+  <button class="nav-btn" onclick="sp('bosses')"><span>💀</span>Boss设计</button>
+  <button class="nav-btn" onclick="sp('upgrade')"><span>⬆️</span>升级树</button>
+  <button class="nav-btn" onclick="sp('flow')"><span>🔄</span>单局流程</button>
+  <div class="nav-footer">最后更新<br>2026年5月22日</div>
+</nav>
+<main>
+
+<div id="page-overview" class="page active">
+  <div class="sec">项目基本信息</div>
+  <div class="card">
+    <div class="row"><span class="rk">项目名称</span><span class="rv">《守护主人》</span></div>
+    <div class="row"><span class="rk">游戏类型</span><span class="rv">Q版割草 / 关卡制塔防</span></div>
+    <div class="row"><span class="rk">核心参考</span><span class="rv">飞机大厨 × 分手厨房 × 植物大战僵尸</span></div>
+    <div class="row"><span class="rk">游戏模式</span><span class="rv">单人游戏</span></div>
+    <div class="row"><span class="rk">地图数量</span><span class="rv">3张（家 / 酒店 / 山景）</span></div>
+    <div class="row"><span class="rk">关卡总数</span><span class="rv">18关（每章5关 + 1 Boss关）</span></div>
+    <div class="row"><span class="rk">当前阶段</span><span class="rv">MVP 设计中</span></div>
+  </div>
+  <div class="sec">核心设定</div>
+  <div class="card" style="font-size:14px;line-height:1.9;color:#555">玩家扮演猫咪，在夜间守护床上沉睡的主人，抵御从各个方向入侵的邪灵。在战斗的同时需要管理猫咪自身的<strong>尿意值</strong>和<strong>食欲值</strong>——数值过高/过低时猫咪必须中断战斗处理，否则战斗力大幅下降。每关在天亮前击败全部波次邪灵并达到积分目标即通关，最高3星评价，星星用于升级猫砂盆和猫粮碗。</div>
+  <div class="sec">核心游戏循环</div>
+  <div class="fchips">
+    <span class="fchip" style="background:#f5f5f3;color:#444">夜晚降临</span><span style="color:#ccc">→</span>
+    <span class="fchip" style="background:#E1F5EE;color:#085041">邪灵入侵</span><span style="color:#ccc">→</span>
+    <span class="fchip" style="background:#EEEDFE;color:#3C3489">猫咪战斗+走位</span><span style="color:#ccc">→</span>
+    <span class="fchip" style="background:#FAEEDA;color:#633806">生活数值告急</span><span style="color:#ccc">→</span>
+    <span class="fchip" style="background:#f5f5f3;color:#444">天亮·结算升级</span>
+  </div>
+  <div class="card" style="font-size:13px;color:#777;line-height:1.8"><strong style="color:#333">胜利：</strong>天亮前击败全部波次邪灵，积分达到1星线即通关解锁下一关。<br><strong style="color:#333">失败：</strong>主人被邪灵触碰3次，或倒计时归零积分未达1星线。</div>
+  <div class="sec">生活数值系统</div>
+  <div class="g2">
+    <div class="card"><div style="font-weight:700;font-size:14px;margin-bottom:8px">💧 尿意值</div><p style="font-size:13px;color:#777;line-height:1.7">持续缓慢填充。猫咪需奔赴猫砂盆（脱离战线）。忽视则原地打滚减速。升级猫砂盆可降低填充速率并缩短如厕时间。</p></div>
+    <div class="card"><div style="font-weight:700;font-size:14px;margin-bottom:8px">🍖 食欲值</div><p style="font-size:13px;color:#777;line-height:1.7">战斗中持续消耗。跑去食盆时攻速降低。归零则攻击力减半。升级猫粮碗可降低消耗速率并减轻归零惩罚。</p></div>
+  </div>
+</div>
+
+<div id="page-cats" class="page">
+  <div class="sec">猫咪阵容（单人适配版）</div>
+  <p style="font-size:13px;color:#888;margin-bottom:12px">已移除辅助类职业，每个职业均具备独立生存手段。点击查看详细设计。</p>
+  <div class="cat-grid" id="cat-grid"></div>
+  <div class="cat-detail" id="cat-detail"></div>
+</div>
+
+<div id="page-enemies" class="page">
+  <div class="sec">普通邪灵</div>
+  <div class="g2" id="normal-enemies"></div>
+  <div class="sec">精英邪灵</div>
+  <div class="g2" id="elite-enemies"></div>
+</div>
+
+<div id="page-levels" class="page">
+  <div class="sec">关卡总览</div>
+  <p style="font-size:13px;color:#888;margin-bottom:12px">共3章，每章5关+1 Boss关，共18关。点击任意行查看积分说明。</p>
+  <div class="card" style="padding:0;overflow:hidden"><table class="tbl" id="lvl-tbl"></table></div>
+  <div class="ldet" id="ldet"></div>
+</div>
+
+<div id="page-scores" class="page">
+  <div class="sec">积分公式</div>
+  <div class="card" style="font-size:13px;line-height:2;color:#555"><strong>最终积分</strong> = (击杀分 × 连击倍率) + 剩余时间×2 + 零受伤波次×100 + 挑战奖励 − 受伤扣分<br><strong>连击倍率</strong>：5秒 ×1.2 → 10秒 ×1.5 → 15秒 ×1.8（上限）<br><strong>Boss关</strong>：无时间奖励，靠阶段清速+零受伤奖励替代</div>
+  <div class="sec">得分来源</div>
+  <div class="g2">
+    <div class="card">
+      <div style="font-weight:600;font-size:14px;margin-bottom:10px">基础得分</div>
+      <div class="row"><span class="rk">击杀普通邪灵</span><span class="rv" style="color:#085041">+10分</span></div>
+      <div class="row"><span class="rk">击杀精英邪灵</span><span class="rv" style="color:#085041">+50分</span></div>
+      <div class="row"><span class="rk">击败Boss</span><span class="rv" style="color:#085041">+300分</span></div>
+      <div class="row"><span class="rk">每波零受伤</span><span class="rv" style="color:#085041">+100分</span></div>
+      <div class="row"><span class="rk">剩余时间</span><span class="rv" style="color:#085041">+2分/秒</span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;font-size:14px;margin-bottom:10px">加分 / 扣分</div>
+      <div class="row"><span class="rk">连击10秒+倍率</span><span class="rv" style="color:#085041">×1.5</span></div>
+      <div class="row"><span class="rk">全程未中断挑战</span><span class="rv" style="color:#085041">+200分</span></div>
+      <div class="row"><span class="rk">主人受伤1次</span><span class="rv" style="color:#791F1F">−80分</span></div>
+      <div class="row"><span class="rk">主人受伤2次</span><span class="rv" style="color:#791F1F">再−200分</span></div>
+      <div class="row"><span class="rk">主人受伤3次</span><span class="rv" style="color:#791F1F">关卡失败</span></div>
+    </div>
+  </div>
+  <div class="sec">星级评定</div>
+  <div class="stars-grid">
+    <div class="star-card" style="border-top:2px solid #B4B2A9"><div style="font-size:22px;color:#BA7517;margin-bottom:6px">★☆☆</div><div style="font-weight:700;font-size:14px;margin-bottom:6px">1星 — 过关线</div><div style="font-size:12px;color:#888;margin-bottom:8px">达到基础积分目标，解锁下一关，允许受伤2次</div><span class="badge" style="background:#FAEEDA;color:#633806">奖励 1 颗星星</span></div>
+    <div class="star-card" style="border-top:2px solid #BA7517"><div style="font-size:22px;color:#BA7517;margin-bottom:6px">★★☆</div><div style="font-weight:700;font-size:14px;margin-bottom:6px">2星 — 良好</div><div style="font-size:12px;color:#888;margin-bottom:8px">积分×1.6倍线，少受伤+快速清场，允许受伤1次</div><span class="badge" style="background:#FAEEDA;color:#633806">奖励 2 颗星星</span></div>
+    <div class="star-card" style="border-top:2px solid #D85A30"><div style="font-size:22px;color:#BA7517;margin-bottom:6px">★★★</div><div style="font-weight:700;font-size:14px;margin-bottom:6px">3星 — 完美</div><div style="font-size:12px;color:#888;margin-bottom:8px">积分×2.1倍线，零受伤+时间充裕，精细操作才能达到</div><span class="badge" style="background:#FAEEDA;color:#633806">奖励 3 颗星星</span></div>
+  </div>
+  <div class="note">重玩机制：同一关仅记录最高星级，不重复叠加。回刷旧关补满3星是获取升级资源的核心动力。3星线设定在理论满分85–90%，避免「必须完美」的挫败感。</div>
+</div>
+
+<div id="page-bosses" class="page"><div id="boss-content"></div></div>
+
+<div id="page-upgrade" class="page">
+  <div class="sec">星星升级系统</div>
+  <div class="card" style="font-size:13px;color:#666;line-height:1.8;margin-bottom:14px">所有关卡获得的星星进入<strong>公共星星池</strong>，可在大地图随时消费。两条升级树独立互不影响。建议优先升猫粮（影响战斗持久力），再升猫砂盆（影响中断频率）。</div>
+  <div class="ugrid" id="upgrade-content"></div>
+  <div class="sec">资源经济总览</div>
+  <div class="card">
+    <div class="row"><span class="rk">全18关全3星最高星星数</span><span class="rv">54颗</span></div>
+    <div class="row"><span class="rk">猫粮碗满级总花费</span><span class="rv">74颗</span></div>
+    <div class="row"><span class="rk">猫砂盆满级总花费</span><span class="rv">66颗</span></div>
+    <div class="row"><span class="rk">两树同时满级总花费</span><span class="rv">140颗</span></div>
+    <div class="row"><span class="rk">需回刷补充缺口</span><span class="rv" style="color:#791F1F">约86颗</span></div>
+  </div>
+  <div class="note">设计意图：全流程1次通关约满足升级树的39%，必须回刷才能满级。回刷动力来自「差那几颗就能解锁下一级」的进度张力，参考《分手厨房》的回刷体验。</div>
+</div>
+
+<div id="page-flow" class="page">
+  <div class="sec">进入关卡前</div>
+  <div class="card">
+    <div class="row"><span class="rk">① 大地图选关</span><span class="rv">查看关卡名、难度、当前星级</span></div>
+    <div class="row"><span class="rk">② 选择猫咪职业</span><span class="rv">确认技能，查看本关敌人提示</span></div>
+    <div class="row"><span class="rk">③ 查看特殊条件</span><span class="rv">如「本关有隐身敌人」「建议使用陷阱师」</span></div>
+  </div>
+  <div class="sec">战斗中 HUD 布局</div>
+  <div class="card">
+    <div class="row"><span class="rk">顶部</span><span class="rv">倒计时 + 当前积分 + 波次进度</span></div>
+    <div class="row"><span class="rk">左侧</span><span class="rv">尿意值条 + 食欲值条（颜色随数值变红）</span></div>
+    <div class="row"><span class="rk">右侧</span><span class="rv">当前星级实时预览（积分达线时星星亮起）</span></div>
+    <div class="row"><span class="rk">主人血量</span><span class="rv">床头3颗心，受伤一颗变灰</span></div>
+    <div class="row"><span class="rk">连击提示</span><span class="rv">屏幕中央「COMBO ×5」+ 倍率标注</span></div>
+  </div>
+  <div class="sec">关卡结算动画节奏</div>
+  <div class="card">
+    <div class="row"><span class="rk">① 动态计分</span><span class="rv">击杀数、加分项、扣分项逐一跳出</span></div>
+    <div class="row"><span class="rk">② 星级揭晓</span><span class="rv">★依次亮起，每颗配专属音效</span></div>
+    <div class="row"><span class="rk">③ 获得星星</span><span class="rv">飞入右下角星星池计数器</span></div>
+    <div class="row"><span class="rk">④ 解锁提示</span><span class="rv">首次1星：「下一关已解锁」动画</span></div>
+    <div class="row"><span class="rk">⑤ 升级提示</span><span class="rv">达到门槛：「猫砂盆可升级啦！」</span></div>
+  </div>
+  <div class="sec">大地图界面</div>
+  <div class="card">
+    <div class="row"><span class="rk">左侧</span><span class="rv">关卡列表，显示每关当前星级</span></div>
+    <div class="row"><span class="rk">右上角</span><span class="rv">星星池总数 + 升级入口</span></div>
+    <div class="row"><span class="rk">升级界面</span><span class="rv">两条升级树并排，消费星星即时生效</span></div>
+    <div class="row"><span class="rk">成就入口</span><span class="rv">查看已解锁隐藏皮肤与特殊成就</span></div>
+  </div>
+  <div class="sec">3星容错设计原则</div>
+  <div class="g2">
+    <div class="card">
+      <div style="font-weight:600;font-size:13px;margin-bottom:10px">章节内难度分布</div>
+      <div class="row"><span class="rk">第1关</span><span class="rv">引导，宽松评分</span></div>
+      <div class="row"><span class="rk">第2–3关</span><span class="rv">机制引入，中等压力</span></div>
+      <div class="row"><span class="rk">第4–5关</span><span class="rv">机制复合，高压</span></div>
+      <div class="row"><span class="rk">Boss关</span><span class="rv">无时间限制但强度最高</span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;font-size:13px;margin-bottom:10px">各星级容错空间</div>
+      <div class="row"><span class="rk">1星</span><span class="rv">允许主人受伤2次</span></div>
+      <div class="row"><span class="rk">2星</span><span class="rv">允许主人受伤1次</span></div>
+      <div class="row"><span class="rk">3星</span><span class="rv">主人零受伤 + 剩余≥30秒</span></div>
+      <div class="row"><span class="rk">隐藏成就</span><span class="rv">3星 + 全程未中断</span></div>
+    </div>
+  </div>
+</div>
+
+</main>
+<script>
+var C={purple:{bg:"#EEEDFE",t:"#3C3489",b:"#AFA9EC"},teal:{bg:"#E1F5EE",t:"#085041",b:"#5DCAA5"},coral:{bg:"#FAECE7",t:"#712B13",b:"#F0997B"},amber:{bg:"#FAEEDA",t:"#633806",b:"#FAC775"},blue:{bg:"#E6F1FB",t:"#0C447C",b:"#85B7EB"},green:{bg:"#EAF3DE",t:"#27500A",b:"#97C459"},red:{bg:"#FCEBEB",t:"#791F1F",b:"#F09595"},gray:{bg:"#F1EFE8",t:"#444441",b:"#B4B2A9"}};
+function bdg(c,txt){var x=C[c]||C.gray;return '<span class="badge" style="background:'+x.bg+';color:'+x.t+'">'+txt+'</span>';}
+function dts(n){var s='<span class="dots">';for(var i=1;i<=5;i++)s+='<span class="dot'+(i<=n?' on':'')+'"></span>';return s+'</span>';}
+
+var CATS=[
+  {breed:"英国短毛猫",job:"坦克骑士",c:"purple",skills:["盾反：格挡后瞬间反击","引怪聚堆：吸引范围内邪灵","重盾冲撞：直线冲锋击退"],passive:"铁壁：每受到3次伤害，下一次自动格挡",stat:"食欲消耗正常，尿意填充-10%（淡定性格）",desc:"高防低速。盾反让防守即进攻，引怪聚堆方便触发AoE。适合新手。"},
+  {breed:"暹罗猫",job:"刺客",c:"teal",skills:["连段爆发：3连击触发暴击","闪避冲刺：穿透敌群位移","影袭：从背后攻击伤害×2"],passive:"灵巧：连击超过5次，移速+20%",stat:"食欲消耗+15%（高代谢），尿意正常",desc:"极速脆皮。走位核心职业，连段爆发输出极高但容错极低。"},
+  {breed:"中华狸花猫",job:"武僧",c:"coral",skills:["气功波：直线贯穿伤害","铁布衫：短暂无敌帧","旋风腿：360°近身范围伤害"],passive:"内功：每击杀3个敌人回复少量食欲值",stat:"食欲/尿意消耗均正常，最平衡",desc:"均衡型，气功波克制纵列敌阵，铁布衫提供关键容错。"},
+  {breed:"埃及猫",job:"法师",c:"amber",skills:["灵使召唤：自动攻击的召唤物","法阵：持续伤害区域","沙暴：全屏减速3秒"],passive:"灵体共鸣：灵使存活时，主猫远程伤害+15%",stat:"食欲消耗+25%（法力消耗大），尿意正常",desc:"召唤物弥补单人火力不足，法阵守床效率最高，但血量极低。"},
+  {breed:"缅因猫",job:"重战士",c:"green",skills:["横扫：大范围挥击清场","怒气爆发：积累后释放超高伤害","震地：击飞周围小型邪灵"],passive:"狂暴：HP越低攻击力越高（最高+60%）",stat:"食欲消耗+30%（体型大），尿意消耗+20%",desc:"清场能力最强，越打越猛。代价是生活数值消耗最快，高风险高收益。"},
+  {breed:"苏格兰折耳猫",job:"陷阱师",c:"blue",skills:["预埋陷阱：减速/爆炸陷阱","引蛇入洞：被动将邪灵诱入陷阱","连锁爆破：引爆所有已部署陷阱"],passive:"远见：离开战线时，已部署陷阱伤害+30%",stat:"食欲消耗正常，尿意填充+15%（敏感性格）",desc:"预先规划走位的战略职业。离场处理生活数值时陷阱仍运作，损失最小。"},
+];
+var selCat=0;
+function rCats(){
+  document.getElementById('cat-grid').innerHTML=CATS.map(function(c,i){
+    var x=C[c.c],isSel=i===selCat;
+    return '<button class="cat-btn'+(isSel?' active':'')+'" onclick="selC('+i+')" style="'+(isSel?'border-color:'+x.b+';border-width:2px;background:'+x.bg:'')+'"><div style="font-weight:600;font-size:13px;margin-bottom:4px;color:'+(isSel?x.t:'#333')+'">'+c.breed+'</div>'+bdg(c.c,c.job)+'</button>';
+  }).join('');
+  rCatDet();
+}
+function rCatDet(){
+  var c=CATS[selCat],x=C[c.c],d=document.getElementById('cat-detail');
+  d.style.borderLeft='4px solid '+x.b;d.style.borderRadius='0 12px 12px 0';
+  d.innerHTML='<div style="font-size:16px;font-weight:700;margin-bottom:4px">'+c.breed+' — '+c.job+'</div>'
+    +'<p style="font-size:13px;color:#888;margin-bottom:14px">'+c.desc+'</p>'
+    +'<div class="subsec">主动技能</div>'
+    +c.skills.map(function(s){var p=s.split('：');return '<div class="sk"><strong>'+p[0]+'</strong>：'+p[1]+'</div>';}).join('')
+    +'<div class="subsec">被动技能</div>'
+    +'<div style="padding:6px 12px;border-radius:6px;font-size:13px;background:'+x.bg+';color:'+x.t+'">'+c.passive+'</div>'
+    +'<div class="subsec">生活数值互动</div>'
+    +'<div style="padding:6px 12px;background:#f8f8f6;border-radius:6px;font-size:13px;color:#666">'+c.stat+'</div>';
+}
+function selC(i){selCat=i;rCats();}
+
+var EN=[
+  {name:"流浪孤魂",hp:"低",spd:"慢",map:"全部",tag:"教学单位",c:"gray",desc:"直线移动无特殊技能。新手引导，后期作为背景兵使用。击杀+10分。"},
+  {name:"爬行鬼",hp:"中",spd:"中",map:"全部",tag:"贴地型",c:"gray",desc:"贴地板爬行，部分技能打不到。需范围攻击或精准点击处理。"},
+  {name:"哭泣女鬼",hp:"中",spd:"慢",map:"一、二",tag:"减速/食欲加速",c:"amber",desc:"释放哭声，范围猫咪移速-30%，食欲消耗+50%。优先击杀目标。"},
+  {name:"火焰野猫鬼",hp:"低",spd:"极快",map:"一、三",tag:"冲锋型",c:"coral",desc:"移速2倍，接触主人后立即自爆造成伤害。需提前拦截。"},
+  {name:"腐化迷雾鬼",hp:"中高",spd:"中",map:"二、三",tag:"地形改变",c:"teal",desc:"移动路径留下8秒毒雾区，踩入加速食欲消耗且减速。"},
+  {name:"通风管幽灵",hp:"中",spd:"中",map:"二",tag:"空降型",c:"blue",desc:"从天花板降落，无视防线直接在床附近出现。落地0.5秒硬直可反应。"},
+  {name:"山魈小灵",hp:"极低",spd:"快",map:"三",tag:"群体型",c:"coral",desc:"单只弱，由引路灯鬼持续召唤。受山风影响随机飘移路线。"},
+  {name:"引路灯鬼",hp:"高",spd:"极慢",map:"三",tag:"召唤型",c:"purple",desc:"不攻击，每4秒召唤2只山魈小灵。血量极高，必须优先集火。"},
+];
+var EE=[
+  {name:"纸人武士",hp:"高",spd:"中",map:"一、二",tag:"精英·格挡",c:"purple",desc:"正面格挡所有伤害，需绕至侧翼攻击。会追着转身。击杀+50分。"},
+  {name:"镜像幻影",hp:"中",spd:"中快",map:"一、二",tag:"精英·视觉混淆",c:"blue",desc:"复制猫咪外观，通过移动方向辨别（幻影始终向床移动）。击杀后分裂2孤魂。"},
+  {name:"隐身刺客鬼",hp:"中",spd:"快",map:"二、三",tag:"精英·隐身突刺",c:"red",desc:"全程透明，攻击前0.5秒现身红色闪烁。命中强制填充尿意+30。"},
+  {name:"山岳石将",hp:"极高",spd:"极慢",map:"三",tag:"精英·路线封锁",c:"amber",desc:"受击掉落石块堵塞补给通道。不优先集火会封死猫砂盆与食盆路线。"},
+];
+function rEnemies(){
+  function ec(e,isE){
+    var x=C[e.c],extra=isE?'border-left:3px solid '+x.b+';border-radius:0 12px 12px 0;':'';
+    return '<div class="enemy-card" style="'+extra+'"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;font-size:14px">'+e.name+bdg(e.c,e.tag)+'</div>'
+      +'<div class="echips"><span class="chip">血量 '+e.hp+'</span><span class="chip">速度 '+e.spd+'</span><span class="chip">地图 '+e.map+'</span></div>'
+      +'<p style="font-size:12px;color:#777;line-height:1.6">'+e.desc+'</p></div>';
+  }
+  document.getElementById('normal-enemies').innerHTML=EN.map(function(e){return ec(e,false);}).join('');
+  document.getElementById('elite-enemies').innerHTML=EE.map(function(e){return ec(e,true);}).join('');
+}
+
+var LV=[
+  {id:"1-1",n:"第一夜·初觉",t:"90秒",ch:1,s1:300,s2:480,s3:600,d:1,e:"流浪孤魂×6",note:"纯教学关。击杀6只孤魂+零受伤3波奖励即可达1星。3星须连击+零受伤+时间充裕。"},
+  {id:"1-2",n:"哭声夜",t:"100秒",ch:1,s1:380,s2:610,s3:800,d:2,e:"流浪孤魂+哭泣女鬼",note:"引入哭泣女鬼减速+食欲加速。1星允许补给中断1次，3星须优先秒杀女鬼维持连击倍率。"},
+  {id:"1-3",n:"爬行夜",t:"110秒",ch:1,s1:480,s2:770,s3:1000,d:2,e:"爬行鬼+哭泣女鬼",note:"AoE需求首现。1星容许连击中断2次，3星须找到清场节奏保证倍率。"},
+  {id:"1-4",n:"幻影夜",t:"110秒",ch:1,s1:560,s2:900,s3:1160,d:3,e:"镜像幻影+混合",note:"视觉混淆机制。1星允许误击2次+受伤1次，3星须快速识别幻影零误击。"},
+  {id:"1-5",n:"奔袭夜",t:"100秒",ch:1,s1:650,s2:1040,s3:1350,d:3,e:"火焰野猫鬼+混合",note:"速攻高压。1星允许主人受伤1次，3星须全程拦截零漏怪。"},
+  {id:"1-B",n:"Boss夜·困",t:"无限制",ch:1,s1:800,s2:1280,s3:1650,d:4,boss:true,e:"宅邸老鬼·困",note:"首个Boss关。分数靠阶段清速+随从处理。3星须三阶段全程主人零受伤。"},
+  {id:"2-1",n:"通风管之夜",t:"100秒",ch:2,s1:700,s2:1120,s3:1450,d:3,e:"通风管幽灵×4+杂兵",note:"空降路线打破习惯。1星允许漏1只幽灵到床边，3星须地面+空降全拦截。"},
+  {id:"2-2",n:"迷雾夜",t:"110秒",ch:2,s1:800,s2:1280,s3:1660,d:3,e:"腐化迷雾鬼+杂兵",note:"毒雾改变走位路线。1星容许踩雾3次，3星须全程绕开保持满速连击。"},
+  {id:"2-3",n:"三路夜",t:"110秒",ch:2,s1:920,s2:1470,s3:1900,d:4,e:"三路同发混合×12",note:"三路同发考验分身。1星允许主人受伤1次，3星须快速判断优先堵路。"},
+  {id:"2-4",n:"刺客夜",t:"105秒",ch:2,s1:1000,s2:1600,s3:2080,d:4,e:"隐身刺客鬼+迷雾鬼",note:"隐身+毒雾双重压力。1星容许尿意爆表1次中断，3星须全程识别并打断刺客。"},
+  {id:"2-5",n:"双幻影夜",t:"100秒",ch:2,s1:1100,s2:1760,s3:2280,d:5,e:"双镜像幻影+通风管",note:"双幻影同场极度混乱。1星允许误击3次+受伤1次，3星须技术全面拉满。"},
+  {id:"2-B",n:"Boss夜·执",t:"无限制",ch:2,s1:1150,s2:1840,s3:2390,d:5,boss:true,e:"酒店怨灵·执",note:"食盆封锁阶段攻击-50%但Boss防御-30%。3星须在减益下快速输出阶段三，不能拖延。"},
+  {id:"3-1",n:"山风夜",t:"110秒",ch:3,s1:1100,s2:1760,s3:2280,d:3,e:"山魈小灵×8",note:"山风偏移需适应。1星容许远程失误4次，3星须掌握风向规律精准命中。"},
+  {id:"3-2",n:"引路夜",t:"110秒",ch:3,s1:1200,s2:1920,s3:2490,d:4,e:"引路灯鬼+山魈",note:"引路灯鬼优先级决策。1星允许灯鬼存活超10秒，3星须5秒内击灭防止失控。"},
+  {id:"3-3",n:"石将夜",t:"105秒",ch:3,s1:1350,s2:2160,s3:2800,d:4,e:"山岳石将+混合",note:"路线封堵。1星允许1条路线被封，3星须全程无封堵（快速集火石将）。"},
+  {id:"3-4",n:"迷雾山夜",t:"100秒",ch:3,s1:1500,s2:2400,s3:3100,d:5,e:"雾中行者（精英Boss）",note:"精英Boss三技能全开。1星须打断至少1次召唤，3星须45秒内击败。"},
+  {id:"3-5",n:"全面压制夜",t:"95秒",ch:3,s1:1700,s2:2720,s3:3500,d:5,e:"全类型混合巅峰15+只",note:"最高密度最难关卡。时间最短，1星须快速清场，3星须连击+零受伤+剩余≥20秒。"},
+  {id:"3-B",n:"Boss夜·离",t:"无限制",ch:3,s1:1800,s2:2880,s3:3700,d:5,boss:true,e:"山神怨魂·离",note:"终Boss三阶段，阶段三生活数值清零锁定。3星须30秒内击败阶段三，全程主人零受伤。"},
+];
+var selLv=null;
+function rLevels(){
+  var chn={1:"第一章：家（普通家庭）",2:"第二章：旅（酒店客房）",3:"第三章：山（山景民宿）"};
+  var lastCh=0,html='';
+  LV.forEach(function(l){
+    if(l.ch!==lastCh){html+='<tr class="chh"><td colspan="8">'+chn[l.ch]+'</td></tr>';lastCh=l.ch;}
+    html+='<tr class="'+(l.boss?'boss':'')+'" onclick="tglLv(\''+l.id+'\')">'
+      +'<td><strong>'+l.id+'</strong>'+(l.boss?' <span class="badge" style="background:#FCEBEB;color:#791F1F;font-size:10px">Boss</span>':'')+'</td>'
+      +'<td>'+l.n+'</td><td style="color:#aaa;font-size:12px">'+l.t+'</td>'
+      +'<td style="font-size:11px;color:#bbb">'+l.e+'</td>'
+      +'<td class="s1">'+l.s1+'</td><td class="s2">'+l.s2+'</td><td class="s3">'+l.s3+'</td>'
+      +'<td>'+dts(l.d)+'</td></tr>';
+  });
+  document.getElementById('lvl-tbl').innerHTML='<thead><tr><th style="width:52px">关卡</th><th>名称</th><th style="width:62px">时限</th><th>出场敌人</th><th style="width:52px"><span class="s1">1星</span></th><th style="width:52px"><span class="s2">2星</span></th><th style="width:52px"><span class="s3">3星</span></th><th style="width:52px">难度</th></tr></thead><tbody>'+html+'</tbody>';
+}
+function tglLv(id){
+  var l=LV.find(function(x){return x.id===id;});
+  var det=document.getElementById('ldet');
+  if(selLv===id){selLv=null;det.style.display='none';return;}
+  selLv=id;det.style.display='block';
+  var mx=3700;
+  det.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:12px">'+l.id+' 「'+l.n+'」 '+dts(l.d)+'</div>'
+    +'<div class="br"><span style="font-size:12px;min-width:52px;color:#888">★☆☆ 1星</span><div class="bbg"><div class="bf" style="width:'+Math.round(l.s1/mx*100)+'%;background:#888"></div></div><span style="font-size:12px;font-weight:600;min-width:38px;text-align:right;color:#888">'+l.s1+'</span></div>'
+    +'<div class="br"><span style="font-size:12px;min-width:52px;color:#BA7517">★★☆ 2星</span><div class="bbg"><div class="bf" style="width:'+Math.round(l.s2/mx*100)+'%;background:#BA7517"></div></div><span style="font-size:12px;font-weight:600;min-width:38px;text-align:right;color:#BA7517">'+l.s2+'</span></div>'
+    +'<div class="br"><span style="font-size:12px;min-width:52px;color:#D85A30">★★★ 3星</span><div class="bbg"><div class="bf" style="width:'+Math.round(l.s3/mx*100)+'%;background:#D85A30"></div></div><span style="font-size:12px;font-weight:600;min-width:38px;text-align:right;color:#D85A30">'+l.s3+'</span></div>'
+    +'<p style="font-size:13px;color:#666;line-height:1.7;margin-top:10px;border-top:1px solid #eee;padding-top:10px">'+l.note+'</p>';
+}
+
+var BOSSES=[
+  {name:"宅邸老鬼·困",map:"家",origin:"在此屋孤独终老的老人，怨念为「不想被遗忘」",look:"穿睡衣的半透明老者，拄着拐杖",
+   phases:[{r:"100%→60%",t:"召唤回忆",d:"召唤已出现过的杂兵类型，自身缓慢向床靠近。正面格挡须绕后攻击。"},{r:"60%→30%",t:"封路",d:"释放无形力场封锁猫砂盆通路。尿意值加速填充，高压下维持输出。"},{r:"30%→0%",t:"执念爆发",d:"移速暴增主动追击猫咪，持续召唤孤魂干扰。弱点：追击时背后暴露，连击背3次触发硬直。"}],
+   reward:"猫砂盆一级升级图纸 + 「被记住」成就"},
+  {name:"酒店怨灵·执",map:"旅",origin:"过劳猝死的酒店服务员，怨念为「永远无法离开这间客房」",look:"穿制服、面容模糊的女性幽灵",
+   phases:[{r:"100%→65%",t:"服务铃",d:"房间各处放置服务铃，铃响时召唤通风管幽灵。须打断铃声或优先清兵。"},{r:"65%→30%",t:"迷雾笼罩",d:"全房间腐化迷雾，仅床周边干净区域。食欲消耗翻倍，Boss开始隐身移动。"},{r:"30%→0%",t:"永不退房",d:"封闭所有出口，食盆不可到达，攻击力-50%。补偿：Boss防御降低30%，集中输出可弥补。"}],
+   reward:"猫粮碗二级升级图纸 + 「不再困守」成就"},
+  {name:"山神怨魂·离",map:"山",origin:"曾守护山头的山神，被遗弃信仰后堕入怨灵",look:"巨大山形轮廓，双眼幽绿光火，体型占地图1/3",
+   phases:[{r:"100%→70%",t:"群灵围攻",d:"召唤引路灯鬼×3同时现身。须消灭召唤源同时对Boss输出，山风达最强。"},{r:"70%→35%",t:"暗夜降临",d:"全图黑暗，仅Boss周围5格可见。需靠近输出但近身持续受伤。击倒灯鬼获临时照明灯笼。"},{r:"35%→0%",t:"清算时刻",d:"强制清零锁定所有生活数值。攻击-50%，移速-20%。主题：在最差状态下也要守护到底。"}],
+   reward:"全武器系统解锁 + 隐藏猫咪「山猫·归」+ 「黎明守卫」成就"},
+];
+function rBosses(){
+  document.getElementById('boss-content').innerHTML=BOSSES.map(function(b){
+    return '<div><div class="sec">'+b.name+'（地图：'+b.map+'）</div>'
+      +'<div class="boss-card">'
+      +'<p style="font-size:13px;color:#888;margin-bottom:6px"><strong>背景：</strong>'+b.origin+'</p>'
+      +'<p style="font-size:13px;color:#888;margin-bottom:14px"><strong>外形：</strong>'+b.look+'</p>'
+      +b.phases.map(function(p){return '<div class="phase"><div style="font-weight:600;font-size:13px;margin-bottom:4px"><span class="badge" style="background:#FAECE7;color:#712B13">HP '+p.r+'</span> '+p.t+'</div><p style="font-size:12px;color:#777;line-height:1.6">'+p.d+'</p></div>';}).join('')
+      +'<div style="background:#E1F5EE;color:#085041;border-radius:8px;padding:8px 14px;margin-top:8px;font-size:12px"><strong>通关奖励：</strong>'+b.reward+'</div>'
+      +'</div></div>';
+  }).join('');
+}
+
+var UPG=[
+  {name:"猫粮碗",icon:"🍖",tiers:[
+    {lv:1,n:"普通猫粮碗",d:"食欲正常消耗，归零攻击-50%",cost:"初始",bg:"#f5f5f5",tc:"#888"},
+    {lv:2,n:"营养猫粮碗",d:"食欲消耗-20%，归零攻击-35%",cost:"5星",bg:"#E1F5EE",tc:"#085041"},
+    {lv:3,n:"高级猫粮碗",d:"食欲消耗-40%，归零攻击-20%",cost:"12星",bg:"#E6F1FB",tc:"#0C447C"},
+    {lv:4,n:"自动喂食器",d:"每关自动补满一次食欲；归零攻击-10%",cost:"22星",bg:"#EEEDFE",tc:"#3C3489"},
+    {lv:5,n:"御膳房",d:"食欲消耗-60%；归零无攻击惩罚；解锁「御厨猫」皮肤",cost:"35星",bg:"#FAECE7",tc:"#712B13"},
+  ]},
+  {name:"猫砂盆",icon:"📦",tiers:[
+    {lv:1,n:"普通猫砂盆",d:"尿意正常填充，如厕离场3秒",cost:"初始",bg:"#f5f5f5",tc:"#888"},
+    {lv:2,n:"除臭猫砂盆",d:"尿意填充-15%，如厕2.5秒",cost:"4星",bg:"#EAF3DE",tc:"#27500A"},
+    {lv:3,n:"豪华猫砂盆",d:"尿意填充-30%，如厕2秒",cost:"10星",bg:"#E6F1FB",tc:"#0C447C"},
+    {lv:4,n:"智能猫砂盆",d:"尿意填充-45%，如厕1.2秒；可原地如厕",cost:"20星",bg:"#EEEDFE",tc:"#3C3489"},
+    {lv:5,n:"传送猫砂盆",d:"尿意填充-60%；如厕0.3秒；解锁「太空猫」皮肤",cost:"32星",bg:"#FAECE7",tc:"#712B13"},
+  ]},
+];
+function rUpgrade(){
+  document.getElementById('upgrade-content').innerHTML=UPG.map(function(u){
+    return '<div class="ucard"><div style="font-weight:700;font-size:15px;margin-bottom:12px">'+u.icon+' '+u.name+'升级树</div>'
+      +u.tiers.map(function(t,j){
+        return '<div class="tier"><div class="tnum" style="background:'+t.bg+';color:'+t.tc+'">'+t.lv+'</div>'
+          +'<div class="tinfo"><div class="tname">'+t.n+(j===4?' <span class="badge" style="background:#FAECE7;color:#712B13">满级</span>':j===0?' <span class="badge" style="background:#F1EFE8;color:#444441">初始</span>':'')+'</div>'
+          +'<div class="tdesc">'+t.d+'</div></div>'
+          +'<div class="tcost">'+t.cost+'</div></div>';
+      }).join('')+'</div>';
+  }).join('');
+}
+
+var PAGES=['overview','cats','enemies','levels','scores','bosses','upgrade','flow'];
+function sp(id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  var idx=PAGES.indexOf(id);
+  if(idx>=0)document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+  window.scrollTo(0,0);
+}
+
+rCats();rEnemies();rLevels();rBosses();rUpgrade();
+</script>
+</body>
+</html>
